@@ -1,6 +1,6 @@
 "use server";
 
-import { db } from "@/db";
+import { getDb } from "@/db";
 import { orderItems, orders, products } from "@/db/schema";
 import { ADMIN_COOKIE, adminPassword, adminToken, isAdmin } from "@/lib/auth";
 import { ensureDb } from "@/lib/ensure-db";
@@ -12,6 +12,7 @@ import { redirect } from "next/navigation";
 async function requireAdmin() {
   if (!(await isAdmin())) redirect("/admin/login");
   await ensureDb();
+  return getDb();
 }
 
 export async function loginAction(_prev: { error?: string } | undefined, formData: FormData) {
@@ -44,7 +45,7 @@ function parseMoney(v: FormDataEntryValue | null): string | null {
 }
 
 export async function updateOrderAction(formData: FormData) {
-  await requireAdmin();
+  const db = await requireAdmin();
   const id = Number(formData.get("orderId"));
   if (!id) return;
 
@@ -80,7 +81,7 @@ export async function updateOrderAction(formData: FormData) {
 }
 
 export async function deleteOrderAction(formData: FormData) {
-  await requireAdmin();
+  const db = await requireAdmin();
   const id = Number(formData.get("orderId"));
   if (id) await db.delete(orders).where(eq(orders.id, id));
   revalidatePath("/admin");
@@ -97,7 +98,7 @@ function slugify(s: string) {
 }
 
 export async function saveProductAction(formData: FormData) {
-  await requireAdmin();
+  const db = await requireAdmin();
   const id = Number(formData.get("id") || 0);
   const name = String(formData.get("name") ?? "").trim();
   const image = String(formData.get("image") ?? "").trim();
@@ -128,7 +129,7 @@ export async function saveProductAction(formData: FormData) {
 }
 
 export async function toggleProductAction(formData: FormData) {
-  await requireAdmin();
+  const db = await requireAdmin();
   const id = Number(formData.get("id"));
   const [p] = await db.select().from(products).where(eq(products.id, id));
   if (p) await db.update(products).set({ active: !p.active }).where(eq(products.id, id));
@@ -137,7 +138,7 @@ export async function toggleProductAction(formData: FormData) {
 }
 
 export async function deleteProductAction(formData: FormData) {
-  await requireAdmin();
+  const db = await requireAdmin();
   const id = Number(formData.get("id"));
   if (id) await db.delete(products).where(eq(products.id, id));
   revalidatePath("/", "layout");

@@ -29,7 +29,7 @@ export default function CotizacionPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
       });
-      const data = await res.json();
+      const data = (await res.json()) as { error?: string; code?: string };
       if (!res.ok) throw new Error(data.error || "Error");
       clear();
       router.push(`/pedido/${data.code}?nuevo=1`);

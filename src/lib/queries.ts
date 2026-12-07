@@ -1,16 +1,17 @@
-import { db } from "@/db";
+import { getDb } from "@/db";
 import { orderItems, orders, products } from "@/db/schema";
-import { and, asc, desc, eq, ilike, or } from "drizzle-orm";
+import { and, asc, desc, eq, like, or } from "drizzle-orm";
 import { ensureDb } from "./ensure-db";
 
 export async function getProducts(opts: { category?: string; q?: string; includeInactive?: boolean } = {}) {
   await ensureDb();
+  const db = getDb();
   const conds = [];
   if (!opts.includeInactive) conds.push(eq(products.active, true));
   if (opts.category) conds.push(eq(products.category, opts.category));
   if (opts.q) {
     const term = `%${opts.q}%`;
-    conds.push(or(ilike(products.name, term), ilike(products.description, term))!);
+    conds.push(or(like(products.name, term), like(products.description, term))!);
   }
   return db
     .select()
@@ -21,6 +22,7 @@ export async function getProducts(opts: { category?: string; q?: string; include
 
 export async function getFeaturedProducts() {
   await ensureDb();
+  const db = getDb();
   return db
     .select()
     .from(products)
@@ -31,12 +33,14 @@ export async function getFeaturedProducts() {
 
 export async function getProductBySlug(slug: string) {
   await ensureDb();
+  const db = getDb();
   const [p] = await db.select().from(products).where(eq(products.slug, slug)).limit(1);
   return p ?? null;
 }
 
 export async function getOrderByCode(code: string) {
   await ensureDb();
+  const db = getDb();
   const [order] = await db.select().from(orders).where(eq(orders.code, code)).limit(1);
   if (!order) return null;
   const items = await db
@@ -49,6 +53,7 @@ export async function getOrderByCode(code: string) {
 
 export async function getOrders(status?: string) {
   await ensureDb();
+  const db = getDb();
   return db
     .select()
     .from(orders)
@@ -58,6 +63,7 @@ export async function getOrders(status?: string) {
 
 export async function getOrderById(id: number) {
   await ensureDb();
+  const db = getDb();
   const [order] = await db.select().from(orders).where(eq(orders.id, id)).limit(1);
   if (!order) return null;
   const items = await db

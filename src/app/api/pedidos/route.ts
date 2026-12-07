@@ -1,4 +1,4 @@
-import { db } from "@/db";
+import { getDb } from "@/db";
 import { orderItems, orders, products } from "@/db/schema";
 import { ensureDb } from "@/lib/ensure-db";
 import { inArray } from "drizzle-orm";
@@ -6,6 +6,18 @@ import { inArray } from "drizzle-orm";
 export const dynamic = "force-dynamic";
 
 type IncomingItem = { productId: number; quantity: number; notes?: string };
+type RequestBody = {
+  customerName?: unknown;
+  phone?: unknown;
+  items?: unknown;
+  deliveryType?: unknown;
+  deliveryDate?: unknown;
+  address?: unknown;
+  recipientName?: unknown;
+  cardMessage?: unknown;
+  email?: unknown;
+  notes?: unknown;
+};
 
 function makeCode() {
   const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -19,7 +31,8 @@ const str = (v: unknown, max = 1000) => (typeof v === "string" ? v.trim().slice(
 export async function POST(req: Request) {
   try {
     await ensureDb();
-    const body = await req.json();
+    const db = getDb();
+    const body = (await req.json()) as RequestBody;
 
     const customerName = str(body.customerName, 120);
     const phone = str(body.phone, 40);
@@ -27,7 +40,7 @@ export async function POST(req: Request) {
       return Response.json({ error: "Nombre y teléfono son obligatorios." }, { status: 400 });
     }
 
-    const rawItems: IncomingItem[] = Array.isArray(body.items) ? body.items : [];
+    const rawItems: IncomingItem[] = Array.isArray(body.items) ? (body.items as IncomingItem[]) : [];
     const items = rawItems
       .map((i) => ({
         productId: Number(i.productId),
